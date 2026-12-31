@@ -26,6 +26,8 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     static final int VIDEOS = 1;
     static final int SHORTS = 2;
     static final int MUSIC = 3;
+    static final int DOWNLOADS = 4;
+    static final int LOCAL = 5;
 
     interface Picked {
         void onPicked(int filter);
@@ -40,6 +42,7 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private boolean mShown;
     private int mFilter = ALL;
     private boolean mMusic;
+    private boolean mDownloads;
     @androidx.annotation.Nullable private Searched mSearched;
     @androidx.annotation.Nullable private String mQuery;
 
@@ -55,8 +58,13 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return mFilter;
     }
 
+    boolean downloadsMode() {
+        return mDownloads;
+    }
+
     /** Shown or not, with History's Music chip or without; a new page starts on All. */
     void show(boolean shown, boolean reset, boolean music) {
+        mDownloads = false;
         if (reset || indexOf(mFilter) < 0) {
             mFilter = ALL;
         }
@@ -81,6 +89,26 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
     }
 
+    /** Downloads section: Downloaded | Local Videos, instead of a normal feed filter. */
+    void showDownloads(boolean shown, boolean reset) {
+        mDownloads = true;
+        mMusic = false;
+        if (reset) mFilter = DOWNLOADS;
+        if (shown != mShown) {
+            mShown = shown;
+            if (shown) notifyItemInserted(0); else notifyItemRemoved(0);
+        } else if (shown && reset) {
+            notifyItemChanged(0);
+        }
+    }
+
+    void resetDownloadFilter() {
+        if (mDownloads) {
+            mFilter = DOWNLOADS;
+            notifyItemChanged(0);
+        }
+    }
+
     @Override
     public int getItemCount() {
         return mShown ? 1 : 0;
@@ -99,6 +127,7 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /** The chips' filters, in order: with Shorts off (Settings > Advanced) Videos and Shorts go, All is the same. */
     private int[] filters() {
+        if (mDownloads) return new int[] {DOWNLOADS, LOCAL};
         boolean shorts = !shortsOff();
         if (mMusic) {
             return shorts ? new int[] {ALL, VIDEOS, SHORTS, MUSIC} : new int[] {ALL, MUSIC};
@@ -116,7 +145,8 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     private int[] labels() {
         int[] names = {R.string.mobile_playlist_filter_all, R.string.mobile_playlist_filter_videos,
-                R.string.mobile_playlist_filter_shorts, R.string.header_music};
+                R.string.mobile_playlist_filter_shorts, R.string.header_music,
+                R.string.mobile_downloads_downloaded, R.string.mobile_local_videos};
         int[] filters = filters();
         int[] labels = new int[filters.length];
         for (int i = 0; i < filters.length; i++) {

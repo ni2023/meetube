@@ -1594,6 +1594,11 @@ public class MobileBrowseActivity extends MobileActivity
             }
         });
         mSegment = new ShortsSegment(filter -> {
+            if (isDownloadsSectionShowing() && filter == ShortsSegment.LOCAL) {
+                mSegment.resetDownloadFilter();
+                startActivity(new Intent(this, LocalVideosActivity.class));
+                return;
+            }
             if (mSubsChannel != null && mHomeChip == null) {
                 beginStripSwap();
                 loadSubsChannel(mSubsChannel); // a strip channel's Shorts come from its Shorts tab, the rest from uploads
@@ -3914,6 +3919,10 @@ public class MobileBrowseActivity extends MobileActivity
         }
         boolean switched = mSegmentSectionId != mCurrentSectionId;
         mSegmentSectionId = mCurrentSectionId;
+        if (isDownloadsSectionShowing()) {
+            mSegment.showDownloads(true, switched);
+            return;
+        }
         boolean history = mCurrentSectionId == MediaGroup.TYPE_HISTORY;
         // MEETUBE(shorts off): All | Videos | Shorts is one chip then: no pill (History keeps All | Music)
         mSegment.show(isSegmentSection() && (history || !ShortsFilter.off(this)), switched, history);
@@ -3921,6 +3930,9 @@ public class MobileBrowseActivity extends MobileActivity
 
     /** The cards the pill lets through. */
     private List<Video> segmented(List<Video> videos) {
+        if (isDownloadsSectionShowing() && mSegment != null && mSegment.downloadsMode()) {
+            return videos != null ? new ArrayList<>(videos) : new ArrayList<>();
+        }
         List<Video> shown = new ArrayList<>(videos.size());
         int filter = mSegment != null && isSegmentSection() ? mSegment.filter() : ShortsSegment.ALL;
         boolean allSubs = isAllSubs();

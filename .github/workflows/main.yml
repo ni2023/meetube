@@ -10,14 +10,13 @@ jobs:
       - name: Checkout repo & submodules
         uses: actions/checkout@v4
         with:
-          ref: feat/you-local-music
           submodules: recursive
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Build mobile debug APK
         env:
@@ -26,10 +25,10 @@ jobs:
         run: |
           chmod +x ./gradlew
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
-          ./gradlew :mobile:assembleDebug --stacktrace
+          ./gradlew :mobile:assembleStmobileDebug --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: meetube-local-music-apk
-          path: mobile/build/outputs/apk/**/*debug*.apk
+          name: meetube-local-media-apk
+          path: mobile/build/outputs/apk/stmobile/debug/*.apk
