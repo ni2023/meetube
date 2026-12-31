@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeMap;
+import com.newtube.mobile.downloads.DownloadItem;
+import com.newtube.mobile.downloads.DownloadRegistry;
 
 /**
  * MEETUNE(local music, issue #383): the songs already on the phone (any app's, any folder the system
@@ -78,15 +80,32 @@ final class MeeTuneLocal {
         MusicApi.Shelf shelf = new MusicApi.Shelf();
         if (allowed(context)) {
             Set<String> hidden = hidden(context);
+            Set<String> meeTubeUris = new HashSet<>();
+            Set<String> meeTubePaths = new HashSet<>();
+            for (DownloadItem download : DownloadRegistry.instance(context).items()) {
+                if (download.song && download.outputUri != null) {
+                    meeTubeUris.add(download.outputUri);
+                    android.net.Uri uri = android.net.Uri.parse(download.outputUri);
+                    if (uri.getPath() != null) meeTubePaths.add(uri.getPath());
+                }
+            }
             String[] columns = {MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
                     MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION,
-                    MediaStore.Audio.Media.DATA};
+                    MediaStore.Audio.Media.DATA,
+                    Build.VERSION.SDK_INT >= 29 ? MediaStore.Audio.Media.RELATIVE_PATH : MediaStore.Audio.Media.DATA};
             try (Cursor c = query(context, columns, MediaStore.Audio.Media.TITLE + " COLLATE NOCASE")) {
                 while (c != null && c.moveToNext()) {
                     if (!hidden.isEmpty() && hidden.contains(folder(c.getString(5)))) continue;
+                    long id = c.getLong(0);
+                    String uri = android.content.ContentUris.withAppendedId(
+                            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString();
+                    if (meeTubeUris.contains(uri) || meeTubePaths.contains(c.getString(5))) continue;
+                    String relative = c.getString(6);
+                    String path = c.getString(5);
+                    if (isMeeTubeMusicFolder(relative, path)) continue;
                     MusicApi.Item item = new MusicApi.Item();
                     item.kind = MusicApi.SONG;
-                    item.videoId = PREFIX + c.getLong(0);
+                    item.videoId = PREFIX + id;
                     item.title = c.getString(1);
                     String artist = c.getString(2);
                     item.artist = artist == null || MediaStore.UNKNOWN_STRING.equals(artist) ? null : artist;
@@ -109,6 +128,19 @@ final class MeeTuneLocal {
         List<MusicApi.Shelf> shelves = new ArrayList<>();
         if (!shelf.items.isEmpty()) shelves.add(shelf);
         return shelves;
+    }
+
+    static boolean isMeeTubeMusicFolder(@Nullable String relative, @Nullable String path) {
+        if (relative != null) {
+            String rel = relative.replace('\\', '/').toLowerCase(Locale.ROOT);
+            if (rel.startsWith("music/meetube/")) return true;
+        }
+        if (path != null) {
+            String lower = path.replace('\\', '/').toLowerCase(Locale.ROOT);
+            if (lower.contains("/android/media/") && lower.contains("/meetube/")) return true;
+            if (lower.contains("/music/meetube/")) return true;
+        }
+        return false;
     }
 
     @Nullable

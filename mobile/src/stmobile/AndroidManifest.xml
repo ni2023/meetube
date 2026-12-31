@@ -51,6 +51,10 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- MeeTune's Phone music (issue #383): the songs already on the phone. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Local Videos: Android 13+ media permission, and READ_EXTERNAL_STORAGE for Android 12 and below. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <!-- MEETUBE(tv install): finding and reaching the TV on the Wi-Fi (asked for on Android 17+). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
@@ -848,6 +852,13 @@
             android:theme="@style/Theme.NewTube" />
 
         <!-- MEETUNE: the music screen (Home / Explore / Library / Search). -->
+        <activity
+            android:name="com.newtube.mobile.ui.browse.LocalVideosActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
+            android:screenOrientation="unspecified"
+            android:theme="@style/Theme.NewTube" />
         <activity
             android:name="com.newtube.mobile.ui.meetune.MeeTuneActivity"
             android:exported="false"
